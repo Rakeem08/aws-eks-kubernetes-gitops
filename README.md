@@ -14,23 +14,42 @@ environment after every session.
 
 ```mermaid
 flowchart LR
-    Dev[Developer] -->|git push| GH[GitHub]
-    GH -->|OIDC, no keys| GHA[GitHub Actions]
-    GHA -->|build + Trivy scan| ECR[(Amazon ECR<br/>immutable SHA tags)]
-    GHA -->|commit new image tag| GH
-    subgraph AWS["AWS dev account (multi-account org)"]
-      subgraph VPC["VPC 10.20.0.0/16, 2 AZs"]
-        ALB[ALB<br/>public subnets] --> Pods
-        subgraph EKS["EKS 1.36 (Spot nodes, private subnets)"]
-          Argo[Argo CD<br/>app-of-apps] -->|reconciles| Pods[App pods<br/>HPA + PDB]
-          Kyv[Kyverno policies]
-          Prom[Prometheus + Grafana]
+    Dev["Developer"] -->|git push| GH["GitHub repo"]
+    GH -->|triggers| GHA["GitHub Actions<br/>build → Trivy scan → push"]
+    GHA -->|bot commits new image tag| GH
+
+    subgraph ORG["AWS Organization"]
+      MGMT["Management account<br/>Identity Center · SCPs · org CloudTrail · budget"]
+      subgraph DEVACCT["Dev account · Workloads / NonProd OU"]
+        ECR[("ECR<br/>immutable SHA tags")]
+        STATE[("Terraform state<br/>S3 + native locking")]
+        subgraph VPC["VPC 10.20.0.0/16 · 2 AZs"]
+          ALB["ALB<br/>public subnets"]
+          NAT["NAT gateway<br/>public subnet"]
+          subgraph EKS["EKS 1.36 · Spot nodes · private subnets"]
+            Argo["Argo CD<br/>app-of-apps"]
+            LBC["AWS LB Controller<br/>Pod Identity"]
+            App["App pods<br/>HPA · PDB · NetworkPolicy"]
+            Kyv["Kyverno<br/>admission policies"]
+            Prom["Prometheus · Grafana<br/>SLI + alerts"]
+          end
         end
       end
+      PROD["Prod account · Workloads / Prod OU<br/>same modules · planned only"]
     end
-    GH -->|pulled by| Argo
-    ECR -->|image pull| Pods
-    User((Internet)) --> ALB
+
+    GHA -->|OIDC role, no stored keys| ECR
+    GH -->|desired state| Argo
+    Argo -->|syncs| App
+    LBC -->|creates from Ingress| ALB
+    User(("Internet")) --> ALB
+    ALB -->|only ALB subnets allowed| App
+    ECR -->|image pull| App
+    Kyv -.->|validates pods| App
+    Prom -.->|measures pod health| App
+    EKS -.->|outbound| NAT
+    MGMT -.->|SSO access + guardrails| DEVACCT
+    MGMT -.->|SSO access + guardrails| PROD
 ```
 
 ## What this demonstrates
