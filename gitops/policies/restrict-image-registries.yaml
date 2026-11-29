@@ -1,0 +1,27 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Restrict Image Registries
+    policies.kyverno.io/description: >-
+      Only images from our own ECR registry may run in the app namespace.
+      Blocks unknown, unscanned images from public registries.
+spec:
+  background: true
+  rules:
+    - name: only-our-ecr
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - tech-challenge-2
+      validate:
+        failureAction: Enforce
+        message: "Images must come from 291990995451.dkr.ecr.us-east-1.amazonaws.com (our scanned ECR registry)."
+        pattern:
+          spec:
+            containers:
+              - image: "291990995451.dkr.ecr.us-east-1.amazonaws.com/*"
