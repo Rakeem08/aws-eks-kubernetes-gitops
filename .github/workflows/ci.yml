@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [phase-1-foundations, main]
+    branches: [main]
     paths:
       - "app/**"
       - ".github/workflows/ci.yml"

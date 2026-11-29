@@ -7,7 +7,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/Rakeem08/aws-eks-kubernetes-gitops.git
-    targetRevision: phase-1-foundations
+    targetRevision: main
     path: helm/tech-challenge-2
     helm:
       valueFiles:
