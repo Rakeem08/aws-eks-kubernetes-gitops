@@ -8,6 +8,7 @@ metadata:
       Every container must set CPU and memory requests and a memory limit.
       The scheduler and HPA depend on requests; limits stop noisy neighbors.
 spec:
+  validationFailureAction: Enforce
   background: true
   rules:
     - name: require-resources

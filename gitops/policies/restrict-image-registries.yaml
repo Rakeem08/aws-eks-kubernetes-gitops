@@ -8,6 +8,7 @@ metadata:
       Only images from our own ECR registry may run in the app namespace.
       Blocks unknown, unscanned images from public registries.
 spec:
+  validationFailureAction: Enforce
   background: true
   rules:
     - name: only-our-ecr
