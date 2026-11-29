@@ -12,45 +12,9 @@ environment after every session.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Dev["Developer"] -->|git push| GH["GitHub repo"]
-    GH -->|triggers| GHA["GitHub Actions<br/>build → Trivy scan → push"]
-    GHA -->|bot commits new image tag| GH
+![Architecture: GitHub CI with OIDC into an AWS multi-account org running EKS with Argo CD, Kyverno, and Prometheus](docs/images/architecture.svg)
 
-    subgraph ORG["AWS Organization"]
-      MGMT["Management account<br/>Identity Center · SCPs · org CloudTrail · budget"]
-      subgraph DEVACCT["Dev account · Workloads / NonProd OU"]
-        ECR[("ECR<br/>immutable SHA tags")]
-        STATE[("Terraform state<br/>S3 + native locking")]
-        subgraph VPC["VPC 10.20.0.0/16 · 2 AZs"]
-          ALB["ALB<br/>public subnets"]
-          NAT["NAT gateway<br/>public subnet"]
-          subgraph EKS["EKS 1.36 · Spot nodes · private subnets"]
-            Argo["Argo CD<br/>app-of-apps"]
-            LBC["AWS LB Controller<br/>Pod Identity"]
-            App["App pods<br/>HPA · PDB · NetworkPolicy"]
-            Kyv["Kyverno<br/>admission policies"]
-            Prom["Prometheus · Grafana<br/>SLI + alerts"]
-          end
-        end
-      end
-      PROD["Prod account · Workloads / Prod OU<br/>same modules · planned only"]
-    end
-
-    GHA -->|OIDC role, no stored keys| ECR
-    GH -->|desired state| Argo
-    Argo -->|syncs| App
-    LBC -->|creates from Ingress| ALB
-    User(("Internet")) --> ALB
-    ALB -->|only ALB subnets allowed| App
-    ECR -->|image pull| App
-    Kyv -.->|validates pods| App
-    Prom -.->|measures pod health| App
-    EKS -.->|outbound| NAT
-    MGMT -.->|SSO access + guardrails| DEVACCT
-    MGMT -.->|SSO access + guardrails| PROD
-```
+Numbered arrows follow one change from `git push` to a running pod; the legend on the right explains each step.
 
 ## What this demonstrates
 
