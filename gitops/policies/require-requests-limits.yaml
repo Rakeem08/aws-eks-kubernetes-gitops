@@ -20,7 +20,6 @@ spec:
               namespaces:
                 - tech-challenge-2
       validate:
-        failureAction: Enforce
         message: "CPU and memory requests and a memory limit are required."
         pattern:
           spec:

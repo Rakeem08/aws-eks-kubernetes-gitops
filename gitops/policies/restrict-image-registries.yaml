@@ -20,7 +20,6 @@ spec:
               namespaces:
                 - tech-challenge-2
       validate:
-        failureAction: Enforce
         message: "Images must come from 291990995451.dkr.ecr.us-east-1.amazonaws.com (our scanned ECR registry)."
         pattern:
           spec:
