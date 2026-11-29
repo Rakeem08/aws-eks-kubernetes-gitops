@@ -33,6 +33,10 @@ module "eks" {
   addons = {
     vpc-cni = {
       before_compute = true
+      # Enforce Kubernetes NetworkPolicies (without this they are silently ignored)
+      configuration_values = jsonencode({
+        enableNetworkPolicy = "true"
+      })
     }
     eks-pod-identity-agent = {
       before_compute = true
