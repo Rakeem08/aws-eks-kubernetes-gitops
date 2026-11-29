@@ -37,3 +37,7 @@ autoscaling:
 podDisruptionBudget:
   enabled: true
   minAvailable: 1
+
+networkPolicy:
+  enabled: false
+  allowedIngressCIDRs: []

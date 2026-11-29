@@ -1,3 +1,10 @@
 image:
   repository: 291990995451.dkr.ecr.us-east-1.amazonaws.com/rakeem-app
   tag: "0426346"
+  
+networkPolicy:
+  enabled: true
+  # ALB lives in the public subnets - only it may reach the pods
+  allowedIngressCIDRs:
+    - 10.20.64.0/24
+    - 10.20.65.0/24
